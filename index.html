@@ -108,7 +108,8 @@ th,td{border-bottom:1px solid var(--border);padding:8px 6px;text-align:left;vert
 @media (prefers-color-scheme: dark){.otp-box{background:#3a2f14;color:#ffe9a8}}
 .pw-wrap{position:relative}
 .pw-wrap input{padding-right:52px}
-.pw-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:none;background:none;font-size:19px;color:var(--dim)}
+.pw-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:none;background:none;padding:0;display:flex;align-items:center;justify-content:center;color:var(--dim)}
+.pw-eye svg{display:block}
 .timeline{display:flex;flex-direction:column;gap:0;margin:14px 0}
 .tl-step{display:flex;gap:12px;align-items:flex-start}
 .tl-dot{width:26px;height:26px;border-radius:50%;border:2px solid var(--border);background:var(--surface);flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff}
@@ -208,8 +209,12 @@ function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){retur
 function toast(msg){var b=document.getElementById("toastBox");b.innerHTML='<div class="toast">'+esc(msg)+"</div>";setTimeout(function(){b.innerHTML="";},3400);}
 function normPhone(p){var d=String(p||"").replace(/\D/g,"");if(d.indexOf("62")===0)d="0"+d.slice(2);return d;}
 function simpleHash(s){var h=0;for(var i=0;i<s.length;i++){h=(h<<5)-h+s.charCodeAt(i);h|=0;}return "h"+Math.abs(h)+"_"+s.length;}
-function eyeBtn(inputId,label){return '<button type="button" class="pw-eye" aria-label="Tampilkan '+esc(label)+'" title="Lihat / sembunyikan" onclick="togglePw(this,\''+inputId+'\')">👁</button>';}
-function togglePw(btn,id){var inp=document.getElementById(id);if(!inp)return;var show=inp.type==="password";inp.type=show?"text":"password";btn.textContent=show?"🙈":"👁";btn.setAttribute("aria-label",(show?"Sembunyikan ":"Tampilkan ")+(btn.getAttribute("aria-label")||"").replace(/^(Tampilkan|Sembunyikan)\s*/,""));}
+var EYE_SVG='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+var EYE_OFF_SVG='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><line x1="3" y1="3" x2="21" y2="21"/></svg>';
+var LOC_PIN_SVG='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21s-7-5.6-7-11a7 7 0 1 1 14 0c0 5.4-7 11-7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>';
+function pwNoun(label){return /pin/i.test(label||"")?"PIN":"kata sandi";}
+function eyeBtn(inputId,label){return '<button type="button" class="pw-eye" aria-label="Tampilkan '+pwNoun(label)+'" title="Lihat / sembunyikan" onclick="togglePw(this,\''+inputId+'\')">'+EYE_SVG+'</button>';}
+function togglePw(btn,id){var inp=document.getElementById(id);if(!inp)return;var show=inp.type==="password";inp.type=show?"text":"password";btn.innerHTML=show?EYE_OFF_SVG:EYE_SVG;var noun=(btn.getAttribute("aria-label")||"").replace(/^(Tampilkan|Sembunyikan)\s*/,"")||"kata sandi";btn.setAttribute("aria-label",(show?"Sembunyikan ":"Tampilkan ")+noun);}
 function pwField(id,label,placeholder,extra){return '<div class="field"><label for="'+id+'">'+esc(label)+'</label><div class="pw-wrap"><input type="password" id="'+id+'" placeholder="'+esc(placeholder||"")+'" '+(extra||"")+' autocomplete="off">'+eyeBtn(id,label)+"</div></div>";}
 
 /* ============ IMAGES ============ */
@@ -507,13 +512,14 @@ function quoteShipping(province){
 function addressFieldsHTML(prefix,vals){
   vals=vals||{};
   var provOpts='<option value="">— Pilih Provinsi —</option>'+PROVINCES.map(function(p){return '<option value="'+esc(p.n)+'"'+(vals.province===p.n?" selected":"")+">"+esc(p.n)+"</option>";}).join("");
-  return '<p class="hint" style="margin:0 0 10px">Daftar wilayah lengkap se-Indonesia: 38 provinsi · 514 kota/kabupaten · 7.215 kecamatan.</p><div class="field"><label>Provinsi</label><select id="'+prefix+'Prov" onchange="addrProvChange(\''+prefix+'\')">'+provOpts+'</select></div>'
+  return '<p class="hint" style="margin:0 0 10px">Daftar wilayah lengkap se-Indonesia: 38 provinsi · 514 kota/kabupaten · 7.215 kecamatan.</p>'
+  +'<div style="margin:0 0 12px"><button type="button" class="btn ghost small" onclick="useMyLocation(\''+prefix+'\')">'+LOC_PIN_SVG+'<span>Gunakan Lokasi Saya</span></button><div id="'+prefix+'LocMsg" aria-live="polite"></div></div>'
+  +'<div class="field"><label>Provinsi</label><select id="'+prefix+'Prov" onchange="addrProvChange(\''+prefix+'\')">'+provOpts+'</select></div>'
   +'<div class="grid2"><div class="field"><label>Kota / Kabupaten</label><select id="'+prefix+'City" onchange="addrCityChange(\''+prefix+'\')"><option value="">— Pilih Kota —</option></select></div>'
   +'<div class="field"><label>Kecamatan</label><select id="'+prefix+'Dist"><option value="">— Pilih Kecamatan —</option></select></div></div>'
   +'<div class="field"><label>Detail Alamat (jalan, nomor rumah, RT/RW, patokan)</label><textarea id="'+prefix+'Detail" rows="2" placeholder="Jl. Contoh No. 12, RT 03/RW 05, dekat …">'+esc(vals.detail||"")+'</textarea></div>'
-  +'<div class="grid2"><div class="field"><label>Kode Pos</label><input id="'+prefix+'Postal" inputmode="numeric" value="'+esc(vals.postal||"")+'" placeholder="40115"></div>'
-  +'<div class="field"><label>&nbsp;</label><button type="button" class="btn ghost" onclick="useMyLocation(\''+prefix+'\')">📍 Gunakan Lokasi Saya</button></div></div>'
-  +'<p class="hint" id="'+prefix+'LocMsg">Tombol lokasi memakai GPS perangkatmu dan mengirim koordinat ke OpenStreetMap untuk mendeteksi provinsi, kota &amp; kecamatanmu. Kamu juga bisa memilih manual dari dropdown tanpa memakai lokasi.</p>';
+  +'<div class="field"><label>Kode Pos</label><input id="'+prefix+'Postal" inputmode="numeric" value="'+esc(vals.postal||"")+'" placeholder="40115"></div>'
+  +'<p class="hint">Tombol <strong>Gunakan Lokasi Saya</strong> di atas bekerja hanya saat kamu menekannya: browser akan meminta izin lokasi, lalu koordinatmu dikirim ke OpenStreetMap (layanan peta terbuka) untuk dicocokkan otomatis ke provinsi, kota/kabupaten, dan kecamatan. Koordinat tidak disimpan oleh toko ini. Kalau tidak mau pakai lokasi, isi saja manual lewat dropdown — sama validnya.</p>';
 }
 function fillCityDistrict(prefix,provName,cityName,distName){
   var prov=provByName(provName); var citySel=document.getElementById(prefix+"City"), distSel=document.getElementById(prefix+"Dist");
@@ -527,57 +533,60 @@ function fillCityDistrict(prefix,provName,cityName,distName){
 function addrProvChange(prefix){var v=document.getElementById(prefix+"Prov").value;fillCityDistrict(prefix,v,"","");if(prefix==="co")refreshShipOptions();}
 function addrCityChange(prefix){var pv=document.getElementById(prefix+"Prov").value;var cv=document.getElementById(prefix+"City").value;fillCityDistrict(prefix,pv,cv,"");}
 function readAddress(prefix){return {province:document.getElementById(prefix+"Prov").value,city:document.getElementById(prefix+"City").value,district:document.getElementById(prefix+"Dist").value,detail:document.getElementById(prefix+"Detail").value.trim(),postal:document.getElementById(prefix+"Postal").value.trim()};}
+
+/* ============ GPS — "Gunakan Lokasi Saya" (reverse-geocode OpenStreetMap Nominatim) ============ */
 function useMyLocation(prefix){
-  var msg=document.getElementById(prefix+"LocMsg");
-  if(!("geolocation" in navigator)){msg.textContent="Perangkat ini tidak menyediakan lokasi GPS. Silakan pilih provinsi, kota/kabupaten, dan kecamatan manual dari dropdown ya.";return;}
-  msg.textContent="Mencari lokasi…";
+  var msgEl=document.getElementById(prefix+"LocMsg");
+  function setMsg(t,ok){if(msgEl)msgEl.innerHTML=t?'<div class="'+(ok===false?"err":"okmsg")+'" style="margin:8px 0 2px">'+esc(t)+"</div>":"";}
+  if(!("geolocation" in navigator)){setMsg("Perangkat/browser ini tidak mendukung deteksi lokasi. Silakan isi alamat manual lewat dropdown di bawah — tetap bisa kok.",false);return;}
+  setMsg("Mengambil lokasimu… izinkan akses lokasi di browser ya.");
   navigator.geolocation.getCurrentPosition(function(pos){
-    fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat="+pos.coords.latitude+"&lon="+pos.coords.longitude+"&zoom=18&addressdetails=1&accept-language=id")
-    .then(function(r){return r.json();}).then(function(data){
-      var a=(data&&data.address)||{};
-      var provNames=PROVINCES.map(function(p){return p.n;});
-      var provName=matchFirst(provNames,[a.state,a.province,a.region]);
-      var cityRaws=[a.city,a.county,a.municipality,a.town,a.state_district,a.regency];
-      var prov=provName?provByName(provName):null;
-      var cityName=prov?matchFirst(prov.c.map(function(c){return c[0];}),cityRaws):null;
-      if(!cityName){
-        for(var i=0;i<cityRaws.length;i++){
-          var g=findCityEverywhere(cityRaws[i]);
-          if(g){provName=g.province;prov=provByName(provName);cityName=g.city;break;}
-        }
+    var lat=pos.coords.latitude, lon=pos.coords.longitude;
+    setMsg("Lokasi didapat — mencocokkan ke daftar wilayah…");
+    fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat="+encodeURIComponent(lat)+"&lon="+encodeURIComponent(lon)+"&zoom=18&addressdetails=1")
+      .then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.json();})
+      .then(function(data){applyGeoAddress(prefix,(data&&data.address)||{},setMsg);})
+      .catch(function(){setMsg("Gagal mencocokkan lokasi ke wilayah (koneksi ke OpenStreetMap bermasalah). Silakan isi alamat manual lewat dropdown di bawah.",false);});
+  },function(){
+    setMsg("Akses lokasi ditolak atau gagal diambil. Tidak apa-apa — silakan isi alamat manual lewat dropdown di bawah.",false);
+  },{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+}
+function applyGeoAddress(prefix,addr,setMsg){
+  var provNames=PROVINCES.map(function(p){return p.n;});
+  var cityCands=[addr.city,addr.town,addr.municipality,addr.county,addr.state_district];
+  var distCands=[addr.city_district,addr.suburb,addr.district,addr.neighbourhood,addr.quarter,addr.village,addr.hamlet];
+  var provName=matchPlace(provNames,addr.state||addr.province||"");
+  var prov=provName?provByName(provName):null;
+  var cityName=null,distName=null;
+  if(prov){
+    cityName=matchFirst(prov.c.map(function(c){return c[0];}),cityCands);
+    if(cityName){
+      var co=prov.c.find(function(c){return c[0]===cityName;});
+      if(co)distName=matchFirst(co[1],distCands);
+    }
+    if(!distName){
+      for(var i=0;i<distCands.length&&!distName;i++){
+        var fd=findDistrictInProvince(prov,distCands[i]);
+        if(fd){distName=fd.district;if(!cityName)cityName=fd.city;}
       }
-      if(!provName){msg.textContent="Lokasimu ketemu, tapi wilayahnya belum bisa dicocokkan ke daftar kami. Pilih manual dari dropdown ya.";return;}
-      var distRaws=[a.city_district,a.district,a.suburb,a.borough,a.locality,a.neighbourhood,a.village,a.quarter];
-      var distName=null;
-      if(cityName){
-        var cityObj=prov.c.find(function(c){return c[0]===cityName;});
-        if(cityObj)distName=matchFirst(cityObj[1],distRaws);
-        if(!distName){
-          for(var k=0;k<distRaws.length;k++){
-            var fd2=findDistrictInProvince(prov,distRaws[k]);
-            if(fd2&&normPlaceName(fd2.city)===normPlaceName(cityName)){cityName=fd2.city;distName=fd2.district;break;}
-          }
-        }
-      }else{
-        for(var j=0;j<distRaws.length;j++){
-          var fd=findDistrictInProvince(prov,distRaws[j]);
-          if(fd){cityName=fd.city;distName=fd.district;break;}
-        }
-      }
-      document.getElementById(prefix+"Prov").value=provName;
-      fillCityDistrict(prefix,provName,cityName||"",distName||"");
-      if(a.postcode)document.getElementById(prefix+"Postal").value=a.postcode;
-      var found=["Prov. "+provName];
-      if(cityName)found.push(cityName);
-      if(distName)found.push("Kec. "+distName);
-      var note;
-      if(cityName&&distName)note="Semua tingkat ketemu — cek lagi dropdown-nya, kalau belum pas tinggal ganti manual.";
-      else if(cityName)note="Kota/kabupaten ketemu, kecamatan belum — pilih kecamatannya manual dari dropdown ya.";
-      else note="Kota/kabupaten belum ketemu otomatis — pilih manual dari dropdown ya, provinsinya sudah terisi.";
-      msg.textContent="📍 Lokasi terdeteksi: "+found.join(" · ")+". "+note;
-      if(prefix==="co")refreshShipOptions();
-    }).catch(function(){msg.textContent="Pencarian alamat dari lokasi gagal (sinyal/jaringan). Pilih manual dari dropdown ya.";});
-  },function(){msg.textContent="Lokasi tidak bisa diakses (izin lokasi ditolak atau GPS mati). Tidak apa-apa — pilih manual dari dropdown ya.";},{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+    }
+  }
+  if(!provName){
+    var fc=null;
+    for(var j=0;j<cityCands.length&&!fc;j++)fc=findCityEverywhere(cityCands[j]);
+    if(fc){
+      provName=fc.province;prov=provByName(provName);cityName=fc.city;
+      var co2=prov?prov.c.find(function(c){return c[0]===cityName;}):null;
+      if(co2)distName=matchFirst(co2[1],distCands);
+    }
+  }
+  if(!provName){setMsg("Lokasimu terbaca, tapi wilayahnya belum ketemu di daftar kami. Silakan pilih manual lewat dropdown di bawah.",false);return;}
+  document.getElementById(prefix+"Prov").value=provName;
+  fillCityDistrict(prefix,provName,cityName||"",distName||"");
+  if(prefix==="co")refreshShipOptions();
+  if(addr.postcode){var ps=document.getElementById(prefix+"Postal");if(ps)ps.value=String(addr.postcode).replace(/\D/g,"").slice(0,5);}
+  var parts=[provName,cityName,distName].filter(Boolean).join(" · ");
+  setMsg("Lokasi ditemukan: "+parts+". Cek lagi ya — kalau belum pas, ubah saja manual lewat dropdown.",true);
 }
 
 /* ============ CHECKOUT ============ */
